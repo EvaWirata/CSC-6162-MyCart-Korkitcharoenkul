@@ -1,1 +1,50 @@
+## Welcome Screen
 
+The Welcome Screen is the first screen displayed when the user opens the MyCart application. It shows the application name and a loading indicator, then automatically navigates to the next screen after 5 seconds.
+
+### Features
+- Displays "MyCart" and "Welcome" text
+- Shows a CircularProgressIndicator
+- Automatically calls `onFinished()` after a 5-second delay using `LaunchedEffect`
+
+### Source Code
+```kotlin
+package com.ahmetocak.shoppingapp.presentation.welcome
+
+@Composable
+fun WelcomeScreen(
+    onFinished: () -> Unit
+) {
+    LaunchedEffect(key1 = Unit) {
+        delay(timeMillis = 5000)
+        onFinished()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "MyCart",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+            Spacer(modifier = Modifier.height(height = 8.dp))
+            Text(
+                text = "Welcome",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(height = 24.dp))
+            CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(height = 24.dp))
+        }
+    }
+}
