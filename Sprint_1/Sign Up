@@ -1,1 +1,78 @@
+## Sign Up
 
+The Sign Up feature allows new users to create an account. It validates the email, password, and confirm password fields before creating the account with Firebase Authentication.
+
+### Features
+- Email, Password, and Confirm Password fields
+- Validation for empty fields, email format, password length, and password matching
+- Firebase account creation
+- Email verification
+- Loading state and error messages
+
+### Source Code (SignUpViewModel.kt)
+```kotlin
+@HiltViewModel
+class SignUpViewModel @Inject constructor(
+    private val firebaseRepository: FirebaseRepository,
+    private val ioDispatcher: CoroutineDispatcher
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(SignUpUiState())
+    val uiState: StateFlow<SignUpUiState> = _uiState.asStateFlow()
+
+    var email by mutableStateOf("")
+        private set
+    var password by mutableStateOf("")
+        private set
+    var verifyPassword by mutableStateOf("")
+        private set
+
+    fun signUp(onNavigate: () -> Unit) {
+        val isEmailOk = AuthFieldCheckers.checkEmailField(...)
+        val isPasswordOk = AuthFieldCheckers.checkPassword(...)
+        val isVerifyPasswordOk = checkVerifyPasswordField()
+
+        if (isEmailOk && isPasswordOk && isVerifyPasswordOk) {
+            viewModelScope.launch(ioDispatcher) {
+                _uiState.update { it.copy(isLoading = true) }
+                firebaseRepository.createAccount(Auth(email, password))
+                    .addOnCompleteListener { signUpTask ->
+                        if (signUpTask.isSuccessful) {
+                            firebaseRepository.sendEmailVerification()
+                                .addOnCompleteListener { verificationTask ->
+                                    if (verificationTask.isSuccessful) onNavigate()
+                                }
+                        } else {
+                            // Handle error
+                        }
+                    }
+            }
+        }
+    }
+
+    private fun checkVerifyPasswordField(): Boolean {
+        return if (verifyPassword.isBlank()) {
+            _uiState.update { it.copy(verifyPasFieldErrorMessage = UiText.StringResource(R.string.please_fill_in_this_field)) }
+            false
+        } else if (verifyPassword != password) {
+            _uiState.update { it.copy(verifyPasFieldErrorMessage = UiText.StringResource(R.string.passwords_do_not_match)) }
+            false
+        } else {
+            _uiState.update { it.copy(verifyPasFieldErrorMessage = null) }
+            true
+        }
+    }
+
+    fun consumedErrorMessage() {
+        _uiState.update { it.copy(errorMessages = listOf()) }
+    }
+}
+
+data class SignUpUiState(
+    val isLoading: Boolean = false,
+    val errorMessages: List<UiText> = listOf(),
+    val isSignUpEnd: Boolean = false,
+    val emailFieldErrorMessage: UiText? = null,
+    val passwordFieldErrorMessage: UiText? = null,
+    val verifyPasFieldErrorMessage: UiText? = null
+)
